@@ -18,6 +18,30 @@ if [[ ! -d "${KERNEL_DIR}" ]]; then
   exit 1
 fi
 
+# Optional: overlay paths from another commit (a "port") into the kernel tree.
+# The overlay is applied as working-tree/index changes only, so HEAD stays at
+# the base commit and the kernel version string is unchanged.
+port_enabled="$(jq -r --arg s "${KERNEL_SOURCE}" '.[$s].source_patches.port.enabled // false' "${CONFIG_JSON}")"
+if [[ "${port_enabled}" == "true" ]]; then
+  port_repo="$(jq -r --arg s "${KERNEL_SOURCE}" '.[$s].source_patches.port.repo' "${CONFIG_JSON}")"
+  port_ref="$(jq -r --arg s "${KERNEL_SOURCE}" '.[$s].source_patches.port.ref' "${CONFIG_JSON}")"
+  port_commit="$(jq -r --arg s "${KERNEL_SOURCE}" '.[$s].source_patches.port.commit' "${CONFIG_JSON}")"
+  mapfile -t port_paths < <(jq -r --arg s "${KERNEL_SOURCE}" '.[$s].source_patches.port.paths[]' "${CONFIG_JSON}")
+  if [[ -z "${port_repo}" || -z "${port_ref}" || -z "${port_commit}" || "${#port_paths[@]}" -eq 0 ]]; then
+    echo "::error::source_patches.port is incomplete for ${KERNEL_SOURCE}"
+    exit 1
+  fi
+  echo "Overlaying port ${port_repo}@${port_ref} (${port_commit}) onto ${KERNEL_DIR}"
+  git -C "${KERNEL_DIR}" fetch --no-tags --depth 1 "${port_repo}" "${port_ref}"
+  if ! git -C "${KERNEL_DIR}" cat-file -e "${port_commit}^{commit}" 2>/dev/null; then
+    echo "::error::Port commit ${port_commit} was not fetched from ${port_repo}"
+    exit 1
+  fi
+  git -C "${KERNEL_DIR}" checkout "${port_commit}" -- "${port_paths[@]}"
+  echo "Port overlaid. HEAD is still $(git -C "${KERNEL_DIR}" rev-parse HEAD)"
+  git -C "${KERNEL_DIR}" status --porcelain -- "${port_paths[@]}" | head -20 || true
+fi
+
 sp_enabled="$(jq -r --arg s "${KERNEL_SOURCE}" '.[$s].source_patches.enabled // false' "${CONFIG_JSON}")"
 if [[ "${sp_enabled}" != "true" ]]; then
   echo "No source-local patches configured for ${KERNEL_SOURCE} (noop)."

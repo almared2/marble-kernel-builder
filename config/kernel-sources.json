@@ -47,7 +47,23 @@
       "vendor/debugfs.config"
     ],
     "recommended_toolchain": "llvm-22.1.8",
-    "notes": "Evolution-X device org SM8450 kernel for marble. Prefer clean branches without in-tree KSU. Needs llvm-22.1.8 (armv9 flags)."
+    "notes": "Evolution-X device org SM8450 kernel for marble. Prefer clean branches without in-tree KSU. Needs llvm-22.1.8 (armv9 flags).",
+    "source_patches": {
+      "enabled": true,
+      "port": {
+        "enabled": true,
+        "repo": "https://github.com/almared2/kernel_xiaomi_sm8450.git",
+        "ref": "cnb",
+        "commit": "9f85253cf74ef166f91b2748e1218dd9c960a48a",
+        "paths": [
+          "drivers/net/wireless/mediatek/mt76",
+          "include/linux/soc/mediatek/mtk_wed.h",
+          "include/soc/mediatek/mtk_wed.h",
+          "arch/arm64/configs/vendor/marble_GKI.config"
+        ],
+        "notes": "MT7921U port overlaid as working-tree changes so HEAD stays at the base commit (658b84f13496) and the kernel version string is unchanged."
+      }
+    }
   },
   "aosp-pablo": {
     "display": "aosp-pablo",
