@@ -17,11 +17,19 @@ assert sp.get("enabled") is True
 assert sp.get("dir") == "patches/kernel-sources/pa-gr/vauxite"
 assert "vauxite" in (sp.get("match_refs") or [])
 
-# Only pa-gr should have source_patches for now
+# pa-gr uses a patch series; evolution-x uses a port overlay. Nothing else may.
 for name, preset in presets.items():
-    if name == "pa-gr":
+    if name in ("pa-gr", "evolution-x"):
         continue
     assert not preset.get("source_patches"), f"{name} must not declare source_patches yet"
+
+ev = presets["evolution-x"].get("source_patches") or {}
+assert ev.get("enabled") is True
+assert not ev.get("dir"), "evolution-x must not use a patch dir"
+port = ev.get("port") or {}
+assert port.get("enabled") is True
+assert port.get("repo") and port.get("ref") and port.get("commit")
+assert "drivers/net/wireless/mediatek/mt76" in (port.get("paths") or [])
 
 series = Path("patches/kernel-sources/pa-gr/vauxite/series").read_text(encoding="utf-8")
 assert "0001-kvm-arm64-init-clidr-for-clang22.patch" in series
